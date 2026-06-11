@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+
+      # MCP server → npm
+      - name: Publish @capturable/mcp-server
+        run: pnpm --filter @capturable/mcp-server publish --access public --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Extension → .vsix
+      - name: Package extension
+        run: pnpm --filter capturable-vscode run package
+
+      # VS Code Marketplace
+      - name: Publish to VS Code Marketplace
+        run: npx @vscode/vsce publish --packagePath packages/extension/capturable-vscode.vsix
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+
+      # Open VSX (Cursor, Windsurf, VSCodium)
+      - name: Publish to Open VSX
+        run: npx ovsx publish packages/extension/capturable-vscode.vsix
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+
+      - name: Attach .vsix to GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: packages/extension/capturable-vscode.vsix

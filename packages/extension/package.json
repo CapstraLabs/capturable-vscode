@@ -1,0 +1,143 @@
+{
+  "name": "capturable-vscode",
+  "displayName": "Capturable — AI Image & Video Generation",
+  "description": "Generate AI images and videos from files in your workspace. Gives Copilot, Claude, and Cursor agents Capturable generation tools via MCP, plus right-click image-to-video.",
+  "version": "0.1.0",
+  "publisher": "capturable",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/capturable/vscode.git",
+    "directory": "packages/extension"
+  },
+  "homepage": "https://capturable.ai",
+  "bugs": { "url": "https://github.com/capturable/vscode/issues" },
+  "engines": {
+    "vscode": "^1.104.0"
+  },
+  "categories": ["AI", "Chat", "Other"],
+  "keywords": ["ai", "image generation", "video generation", "mcp", "copilot", "claude", "text-to-video", "image-to-video", "capturable"],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "capturable.mcpProvider",
+        "label": "Capturable"
+      }
+    ],
+    "configuration": {
+      "title": "Capturable",
+      "properties": {
+        "capturable.apiBaseUrl": {
+          "type": "string",
+          "default": "https://api.capturable.ai",
+          "description": "Capturable API origin. Only change this for self-hosted or local development."
+        },
+        "capturable.outputDirectory": {
+          "type": "string",
+          "default": "capturable/outputs",
+          "description": "Workspace-relative folder where generated assets are saved."
+        },
+        "capturable.maxCreditsPerJob": {
+          "type": ["number", "null"],
+          "default": null,
+          "description": "Refuse to start any generation estimated above this many credits. Null disables the cap."
+        }
+      }
+    },
+    "commands": [
+      { "command": "capturable.signIn", "title": "Capturable: Sign In with API Key" },
+      { "command": "capturable.signOut", "title": "Capturable: Sign Out" },
+      { "command": "capturable.checkBalance", "title": "Capturable: Check Credit Balance" },
+      { "command": "capturable.animateImage", "title": "Capturable: Animate Image into Video…" },
+      { "command": "capturable.generateImage", "title": "Capturable: Generate Image…" },
+      { "command": "capturable.refreshJobs", "title": "Capturable: Refresh Jobs", "icon": "$(refresh)" },
+      { "command": "capturable.saveJobAsset", "title": "Capturable: Save Result to Workspace" },
+      { "command": "capturable.setupClaudeCode", "title": "Capturable: Set Up for Claude Code (.mcp.json)" },
+      { "command": "capturable.setupCursor", "title": "Capturable: Set Up for Cursor (.cursor/mcp.json)" }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "capturable.animateImage",
+          "when": "resourceExtname =~ /\\.(png|jpe?g|webp)$/i",
+          "group": "7_modification@100"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "capturable.refreshJobs",
+          "when": "view == capturable.jobs",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "capturable.saveJobAsset",
+          "when": "view == capturable.jobs && viewItem == capturable.job.succeeded"
+        }
+      ]
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "capturable.jobs",
+          "name": "Capturable Jobs",
+          "visibility": "collapsed",
+          "icon": "$(device-camera-video)"
+        }
+      ]
+    },
+    "walkthroughs": [
+      {
+        "id": "capturable.gettingStarted",
+        "title": "Get started with Capturable",
+        "description": "Connect your Capturable account and generate your first AI image or video from the editor.",
+        "steps": [
+          {
+            "id": "capturable.step.signIn",
+            "title": "Connect your Capturable account",
+            "description": "Create an API key in the Capturable dashboard, then sign in.\n[Sign In](command:capturable.signIn)",
+            "media": { "markdown": "media/walkthrough/sign-in.md" },
+            "completionEvents": ["onCommand:capturable.signIn"]
+          },
+          {
+            "id": "capturable.step.firstGeneration",
+            "title": "Generate from a file",
+            "description": "Right-click any image in the Explorer and choose “Capturable: Animate Image into Video…”.\n[Generate an Image](command:capturable.generateImage)",
+            "media": { "markdown": "media/walkthrough/generate.md" }
+          },
+          {
+            "id": "capturable.step.agents",
+            "title": "Use Capturable from your AI agent",
+            "description": "Copilot agent mode discovers the Capturable tools automatically. For Claude Code or Cursor, write the MCP config.\n[Set Up Claude Code](command:capturable.setupClaudeCode)\n[Set Up Cursor](command:capturable.setupCursor)",
+            "media": { "markdown": "media/walkthrough/agents.md" }
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "package": "pnpm run build && vsce package --no-dependencies -o capturable-vscode.vsix"
+  },
+  "dependencies": {
+    "@capturable/mcp-server": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.29.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "1.104.0",
+    "@vscode/vsce": "^3.9.2",
+    "esbuild": "^0.27.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4"
+  }
+}
